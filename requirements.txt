@@ -1,0 +1,2 @@
+# Needed only for Secure File Encryption; Tkinter and Caesar use stdlib.
+cryptography>=46.0.0
