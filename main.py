@@ -1,10 +1,5 @@
-"""My Encryption Tool — educational cryptography desktop app.
-
-Run on Windows:  py -m pip install -r requirements.txt
-                 py main.py
-"""
-
 import queue
+import sys
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -15,8 +10,6 @@ from cryptanalysis import Candidate, brute_force_caesar, ranking_note
 from file_crypto import decrypt_file, encrypt_file
 from integrity import generate_password, sha256_file, sha256_text, validate_checksum, verify_checksum
 
-
-# Colours are kept together so beginners can customise the theme easily.
 BACKGROUND = "#0D1524"
 PANEL = "#162033"
 TEXT_BACKGROUND = "#10192B"
@@ -26,24 +19,29 @@ SECONDARY_TEXT = "#9DAAC0"
 ACCENT = "#6F86FF"
 ACCENT_HOVER = "#8497FF"
 SECONDARY_BUTTON = "#24314A"
-SELECTED_TAB = "#425579"  # Slightly lighter; never changes tab dimensions.
+SELECTED_TAB = "#425579"
 SECONDARY_HOVER = "#31405D"
 SUCCESS = "#69D3A7"
 
-CHUNK_SIZE = 16_384  # Process and display long text in manageable pieces.
-MAX_ATTACK_PREVIEW = 12_000  # Large candidates can still be copied in full.
-
+CHUNK_SIZE = 16_384
+MAX_ATTACK_PREVIEW = 12_000
 
 
 class EncryptionApp:
-    """All of the desktop user interface lives in this class."""
-
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.root.title("My Encryption Tool — Cryptography Lab")
+        self.root.title("Encryption Toolkit")
         self.root.geometry("1060x760")
         self.root.minsize(900, 700)
         self.root.configure(background=BACKGROUND)
+
+        icon_path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "assets" / "icon.png"
+        if icon_path.is_file():
+            try:
+                self._icon = tk.PhotoImage(file=str(icon_path))
+                self.root.iconphoto(True, self._icon)
+            except tk.TclError:
+                pass
 
         self.key_var = tk.StringVar(value="3")
         self.progress_var = tk.DoubleVar(value=0)
@@ -66,7 +64,6 @@ class EncryptionApp:
         self._attack_ciphertext = ""
         self.attack_hint_var = tk.StringVar(value="Select a result to see the decrypted text.")
 
-        # Level 4: hashing and secure password generation.
         self.text_hash_var = tk.StringVar()
         self.text_hash_status_var = tk.StringVar(value="SHA-256 produces a 64-character hexadecimal digest.")
         self.hash_path_var = tk.StringVar()
@@ -91,9 +88,6 @@ class EncryptionApp:
 
         self._setup_styles()
 
-        # Use real buttons for navigation rather than Tk's expanding notebook tabs.
-        # Both buttons always have the exact same dimensions. Selection changes
-        # their colour only, not their padding, border, font or size.
         self.tab_bar = tk.Frame(self.root, bg=BACKGROUND)
         self.tab_bar.pack(fill="x", padx=18, pady=(18, 0))
         self.tab_buttons: list[tk.Button] = []
@@ -112,8 +106,6 @@ class EncryptionApp:
             button.grid(row=0, column=index, sticky="ew", padx=4)
             self.tab_buttons.append(button)
 
-        # The notebook still manages the pages, but its built-in tab strip is
-        # hidden so it cannot grow/shrink the active tab.
         self.tabs = ttk.Notebook(self.root, style="Dark.TNotebook")
         self.tabs.pack(fill="both", expand=True, padx=18, pady=(0, 18))
         self.caesar_tab = tk.Frame(self.tabs, bg=BACKGROUND)
@@ -133,12 +125,10 @@ class EncryptionApp:
         self.root.after(40, self._check_worker_messages)
 
     def _switch_tab(self, index: int) -> None:
-        """Switch pages without changing the size of either tab button."""
         self.tabs.select(index)
         self._sync_tab_buttons()
 
     def _sync_tab_buttons(self, _event=None) -> None:
-        """Make the selected tab lighter while keeping both buttons identical."""
         selected = self.tabs.index(self.tabs.select())
         for index, button in enumerate(self.tab_buttons):
             is_selected = index == selected
@@ -151,7 +141,7 @@ class EncryptionApp:
         style = ttk.Style(self.root)
         style.theme_use("clam")
         style.configure("Dark.TNotebook", background=BACKGROUND, borderwidth=0)
-        style.layout("Dark.TNotebook.Tab", [])  # Hide only the original tab strip.
+        style.layout("Dark.TNotebook.Tab", [])
         style.configure(
             "Attack.Treeview", background=TEXT_BACKGROUND, fieldbackground=TEXT_BACKGROUND,
             foreground=PRIMARY_TEXT, rowheight=29, borderwidth=0,
@@ -206,7 +196,7 @@ class EncryptionApp:
 
         heading = tk.Frame(container, bg=BACKGROUND)
         heading.pack(fill="x", pady=(0, 20))
-        self._label(heading, "My Encryption Tool", size=24, bold=True).pack(anchor="w")
+        self._label(heading, "Encryption Toolkit", size=24, bold=True).pack(anchor="w")
         self._label(
             heading, "A beginner-friendly Caesar cipher demo for learning how basic encryption works.",
             color=SECONDARY_TEXT,
@@ -296,7 +286,6 @@ class EncryptionApp:
         ).pack(anchor="w", pady=(13, 0))
 
     def _create_file_widgets(self) -> None:
-        """Build the second tab; keep file operations independent of Caesar."""
         container = tk.Frame(self.file_tab, bg=BACKGROUND, padx=32, pady=24)
         container.pack(fill="both", expand=True)
 
@@ -387,7 +376,6 @@ class EncryptionApp:
         ).pack(anchor="w", pady=(4, 0))
 
     def _create_attack_widgets(self) -> None:
-        """A separate educational tab for breaking the weak Caesar cipher."""
         container = tk.Frame(self.attack_tab, bg=BACKGROUND, padx=30, pady=14)
         container.pack(fill="both", expand=True)
 
@@ -451,8 +439,6 @@ class EncryptionApp:
             size=9, color=SECONDARY_TEXT,
         ).pack(anchor="w", pady=(0, 7))
 
-        # Reserve the two status lines *before* allocating the expanding results
-        # workspace. They stay visible even at the 900x700 minimum window size.
         status_area = tk.Frame(container, bg=BACKGROUND)
         status_area.pack(side="bottom", fill="x", pady=(7, 0))
         tk.Label(
@@ -466,7 +452,6 @@ class EncryptionApp:
             anchor="w", justify="left",
         ).pack(fill="x")
 
-        # A two-column workspace keeps results and the plaintext preview visible.
         workspace = tk.Frame(container, bg=BACKGROUND)
         workspace.pack(fill="both", expand=True)
 
@@ -585,7 +570,6 @@ class EncryptionApp:
                          daemon=True).start()
 
     def _attack_worker(self, ciphertext: str) -> None:
-        """Keep longer brute-force attempts off the Tkinter event loop."""
         try:
             candidates = brute_force_caesar(
                 ciphertext,
@@ -599,7 +583,6 @@ class EncryptionApp:
         self._attack_candidates = candidates
         self.attack_tree.delete(*self.attack_tree.get_children())
         for rank, candidate in enumerate(candidates, 1):
-            # A single-line sample keeps the results table compact.
             sample = candidate.plaintext.replace("\r", " ").replace("\n", " ")
             if len(sample) > 105:
                 sample = sample[:105] + "…"
@@ -677,7 +660,6 @@ class EncryptionApp:
         self.attack_input_text.focus_set()
 
     def _create_integrity_widgets(self) -> None:
-        """Level 4: hashing, file verification, and random passwords."""
         viewport = tk.Frame(self.integrity_tab, bg=BACKGROUND)
         viewport.pack(fill="both", expand=True)
         canvas = tk.Canvas(viewport, bg=BACKGROUND, highlightthickness=0, bd=0)
@@ -690,8 +672,7 @@ class EncryptionApp:
         pane_id = canvas.create_window((0, 0), window=container, anchor="nw")
         container.bind("<Configure>", lambda _evt: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.bind("<Configure>", lambda evt: canvas.itemconfigure(pane_id, width=evt.width))
-        # The vertical scrollbar works for both compact and maximized windows.
-        # No global mouse-wheel binding is needed: other tabs remain unaffected.
+
         self._label(container, "Hashing & password tools", size=23, bold=True).pack(anchor="w")
         self._label(
             container, "SHA-256 checksums for integrity • cryptographically secure random passwords.",
@@ -1003,7 +984,7 @@ class EncryptionApp:
             title = "Save encrypted file as"
         destination = filedialog.asksaveasfilename(
             title=title, initialdir=str(src.parent), initialfile=base,
-            defaultextension="",  # Do not unexpectedly change the chosen extension.
+            defaultextension="",
         )
         if not destination:
             return
@@ -1027,7 +1008,6 @@ class EncryptionApp:
         ).start()
 
     def _file_worker(self, src: str, dest: str, password: str, decrypt: bool) -> None:
-        """Do all cryptographic and disk work away from Tk's UI thread."""
         try:
             operation = decrypt_file if decrypt else encrypt_file
             operation(src, dest, password,
@@ -1059,7 +1039,7 @@ class EncryptionApp:
             troughcolor=TEXT_BACKGROUND, relief="flat",
         )
         horizontal_scroll.pack(side="bottom", fill="x")
-        # No automatic wrapping: Tk stays responsive even with very long lines.
+
         editor = tk.Text(
             text_holder, font=("Cascadia Mono", 11), wrap="none",
             bg=TEXT_BACKGROUND, fg=PRIMARY_TEXT, insertbackground=PRIMARY_TEXT,
@@ -1094,7 +1074,7 @@ class EncryptionApp:
         for widget in (self.encrypt_button, self.decrypt_button,
                        self.clear_button, self.key_spinner, self.input_text):
             widget.configure(state=state)
-        # Only complete results are allowed to be copied.
+
         self.copy_button.configure(state="normal" if not busy and
                                    self.output_text.compare("end-1c", ">", "1.0")
                                    else "disabled")
@@ -1127,7 +1107,6 @@ class EncryptionApp:
         worker.start()
 
     def _process_in_background(self, message: str, key: int, decrypt: bool) -> None:
-        """Only do calculations here; Tkinter widgets belong to the UI thread."""
         try:
             operation = decrypt_text if decrypt else encrypt_text
             pieces: list[str] = []
@@ -1145,14 +1124,13 @@ class EncryptionApp:
             self._messages.put(("error", str(exc)))
 
     def _check_worker_messages(self) -> None:
-        """Transfer progress from worker thread to the UI safely."""
         try:
-            for _ in range(120):  # Do not monopolise the UI event loop.
+            for _ in range(120):
                 kind, data = self._messages.get_nowait()
                 if kind == "progress":
                     self._set_progress(int(data))
                 elif kind == "complete":
-                    self._output_chunks = data  # type: ignore[assignment]
+                    self._output_chunks = data
                     self._output_index = 0
                     self.status_var.set("Displaying result…")
                     self.root.after(1, self._display_output_chunks)
@@ -1214,7 +1192,6 @@ class EncryptionApp:
         self.root.after(40, self._check_worker_messages)
 
     def _display_output_chunks(self) -> None:
-        """Insert a few chunks at a time so a large result does not freeze Tk."""
         try:
             for _ in range(4):
                 if self._output_index >= len(self._output_chunks):
@@ -1263,7 +1240,6 @@ def main() -> None:
     root = tk.Tk()
     EncryptionApp(root)
     root.mainloop()
-
 
 if __name__ == "__main__":
     main()
