@@ -1,15 +1,3 @@
-"""Password-based AES-256-GCM file encryption (version 1 format).
-
-File layout: MAGIC (8 bytes) | random salt (16) | random nonce (12)
-             | ciphertext (any length) | GCM authentication tag (16).
-The full header is authenticated as associated data. Files are streamed
-in chunks, and an output is published only after encryption or authentication
-finishes successfully. Original input files are never modified.
-
-Security note: use established cryptography primitives; never implement AES
-or Scrypt yourself. This is a learning project, not security-audited software.
-"""
-
 import os
 from pathlib import Path
 import shutil
@@ -22,14 +10,13 @@ NONCE_LENGTH = 12
 TAG_LENGTH = 16
 HEADER_LENGTH = len(MAGIC) + SALT_LENGTH + NONCE_LENGTH
 CHUNK_SIZE = 256 * 1024
-# GCM is not intended for arbitrarily large messages under one nonce.
-MAX_FILE_SIZE = 32 * 1024**3  # 32 GiB per operation; well below GCM's limit.
+
+MAX_FILE_SIZE = 32 * 1024**3
 
 ProgressCallback = Callable[[int], None]
 
 
 def _dependencies():
-    """Import only when needed; Caesar tab still works without dependency."""
     try:
         from cryptography.exceptions import InvalidTag
         from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -68,17 +55,11 @@ def _report(progress: ProgressCallback | None, count: int, total: int) -> None:
 
 
 def _publish(temp: Path, destination: Path) -> None:
-    """Publish verified complete output without overwriting any existing file.
-
-    A hard link is atomic on filesystems supporting it, including NTFS.
-    For other filesystems, exclusive creation followed by copy is a fallback.
-    """
     try:
         os.link(temp, destination)
     except FileExistsError:
         raise FileExistsError(f"Output file already exists: {destination}. Choose another name.") from None
     except OSError:
-        # This fallback still never overwrites an existing destination.
         created = False
         try:
             with destination.open("xb") as output:
@@ -99,11 +80,6 @@ def _temporary_output(folder: Path) -> Path:
 
 def encrypt_file(source: str | os.PathLike, destination: str | os.PathLike,
                  password: str, progress: ProgressCallback | None = None) -> None:
-    """Encrypt a file to a new .enc file, preserving the source unchanged.
-
-    Existing destinations are never intentionally overwritten. Progress is
-    reported from 0..100, with 100 meaning the output is fully published.
-    """
     src, dest = _validate(source, destination, password)
     _, Cipher, algorithms, modes, Scrypt = _dependencies()
     size = src.stat().st_size
@@ -136,11 +112,6 @@ def encrypt_file(source: str | os.PathLike, destination: str | os.PathLike,
 
 def decrypt_file(source: str | os.PathLike, destination: str | os.PathLike,
                  password: str, progress: ProgressCallback | None = None) -> None:
-    """Decrypt and authenticate a .enc file; reject wrong password/tampering.
-
-    All plaintext goes to an unadvertised temporary file until the GCM tag is
-    verified. On failure no decrypted result is published at the chosen path.
-    """
     src, dest = _validate(source, destination, password)
     InvalidTag, Cipher, algorithms, modes, Scrypt = _dependencies()
     size = src.stat().st_size

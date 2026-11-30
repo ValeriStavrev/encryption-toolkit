@@ -1,5 +1,3 @@
-"""Automated tests; run: python -m unittest discover -s tests -v."""
-
 import unittest
 
 from cipher import decrypt_text, encrypt_text, validate_key
@@ -29,8 +27,8 @@ class CaesarCipherTests(unittest.TestCase):
             "1234 !@#$%\t\n .,-_()",
         )
 
-    def test_accented_letters_and_emoji_unchanged(self):
-        self.assertEqual(encrypt_text("Café 🌈 Привет", 1), "Dbgé 🌈 Привет")
+    def test_accented_and_non_latin_letters_unchanged(self):
+        self.assertEqual(encrypt_text("Café Ω Привет", 1), "Dbgé Ω Привет")
 
     def test_empty_input(self):
         self.assertEqual(encrypt_text("", 3), "")
@@ -55,7 +53,7 @@ class CaesarCipherTests(unittest.TestCase):
             decrypt_text(123, 3)
 
     def test_every_key_decrypts_to_original(self):
-        text = "AbC-XyZ 908!\n🔒 Zażółć"
+        text = "AbC-XyZ 908!\nΩ Zażółć"
         for key in range(1, 26):
             with self.subTest(key=key):
                 self.assertEqual(decrypt_text(encrypt_text(text, key), key), text)
@@ -67,7 +65,6 @@ class CaesarCipherTests(unittest.TestCase):
         self.assertEqual(len(result), len(text))
         self.assertNotEqual(result, text)
         self.assertEqual(decrypt_text(result, 23), text)
-
 
 if __name__ == "__main__":
     unittest.main()

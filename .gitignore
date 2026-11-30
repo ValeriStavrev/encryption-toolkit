@@ -1,0 +1,27 @@
+# Python-generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Build output
+build/
+dist/
+*.spec
+
+# Local settings and temporary data
+.vscode/
+.idea/
+.env
+.env.*
+*.log
+*.tmp
+.myenc-*.tmp
+*.enc
+secret.txt
+recovered.txt
+integrity_test.txt
+PROGRESS.md

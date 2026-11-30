@@ -1,9 +1,3 @@
-"""Educational Caesar-cipher cryptanalysis using exhaustive search.
-
-A Caesar cipher has only 25 non-identity shifts, so we try all of them.
-The ranking is a *heuristic* for English text, not proof or probability.
-"""
-
 from __future__ import annotations
 
 import re
@@ -12,15 +6,12 @@ from typing import Callable
 
 from cipher import decrypt_text
 
-# Expected relative frequencies of A-Z in English text (percent).
 ENGLISH_FREQUENCIES = (
     8.167, 1.492, 2.782, 4.253, 12.702, 2.228, 2.015, 6.094, 6.966,
     0.153, 0.772, 4.025, 2.406, 6.749, 7.507, 1.929, 0.095, 5.987,
     6.327, 9.056, 2.758, 0.978, 2.360, 0.150, 1.974, 0.074,
 )
 
-# Small built-in word list: useful for familiar phrases, but not comprehensive.
-# This educational example does not use an online service or download a model.
 COMMON_WORDS = frozenset(
     "a about after again all also am an and any are as at attack back be because "
     "been before best better big book both but by can come could day decryption "
@@ -40,9 +31,6 @@ COMMON_WORDS = frozenset(
     .split()
 )
 
-# Frequent English letter pairs and triples. The weights are a transparent,
-# approximate scoring aid, NOT trained probabilities. Sequences are counted
-# within words rather than crossing whitespace/punctuation boundaries.
 COMMON_BIGRAMS = {
     "th": 3.0, "he": 2.8, "in": 2.5, "er": 2.5, "an": 2.4,
     "re": 2.3, "on": 2.2, "at": 2.1, "en": 2.1, "nd": 2.0,
@@ -64,23 +52,16 @@ COMMON_TRIGRAMS = {
     "ain": 2.4, "ted": 2.4, "ons": 2.3, "com": 2.3,
 }
 
-
 @dataclass(frozen=True)
-class Candidate:
-    """One possible decoding and its relative English-likeness score."""
 
+
+class Candidate:
     key: int
     plaintext: str
-    score: float  # Larger = better English-language fit, NOT a probability.
+    score: float
 
 
 def english_score(text: str) -> float:
-    """Compute an English-likeness score (higher is better, not percent).
-
-    Components: negative chi-squared letter-frequency divergence, recognized
-    words, and approximate frequent English 2- and 3-letter patterns.
-    Different text lengths should not be compared by raw score.
-    """
     counts = [0] * 26
     letters = 0
     word_hits = 0
@@ -106,15 +87,11 @@ def english_score(text: str) -> float:
         (count - letters * frequency / 100.0) ** 2 / (letters * frequency / 100.0)
         for count, frequency in zip(counts, ENGLISH_FREQUENCIES)
     )
-    # These are heuristic POINTS. Their relative order is what matters.
+
     return float(-chi_square + 12.0 * word_hits + 1.3 * bigram_weight + 2.4 * trigram_weight)
 
 
 def ranking_note(ciphertext: str) -> str:
-    """Explain how much text is available for the heuristic ranking.
-
-    These descriptive warnings deliberately avoid invented confidence scores.
-    """
     letter_count = sum(char.isascii() and char.isalpha() for char in ciphertext)
     if letter_count < 12:
         return (
@@ -136,11 +113,6 @@ def brute_force_caesar(
     ciphertext: str,
     progress: Callable[[int], None] | None = None,
 ) -> list[Candidate]:
-    """Try each nonzero Caesar shift and rank all 25 plaintext candidates.
-
-    The progress callback receives 1..25 after each completed shift.
-    Does not read, modify or attempt to decrypt encrypted files.
-    """
     if not isinstance(ciphertext, str):
         raise TypeError("Encrypted text must be a string.")
     if not ciphertext.strip():

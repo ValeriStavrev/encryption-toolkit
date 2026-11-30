@@ -1,5 +1,3 @@
-"""Secure file encryption integration tests, using real Scrypt and AES-GCM."""
-
 from pathlib import Path
 import os
 import tempfile
@@ -17,7 +15,7 @@ class FileCryptographyTests(unittest.TestCase):
         self.input = self.base / "original.bin"
         self.enc = self.base / "encrypted.enc"
         self.out = self.base / "restored.bin"
-        self.password = "Correct Horse Battery Staple 🔒 long passphrase"
+        self.password = "Correct Horse Battery Staple long passphrase"
 
     def _round_trip(self, content):
         self.input.write_bytes(content)
@@ -43,7 +41,7 @@ class FileCryptographyTests(unittest.TestCase):
         self._round_trip(b"")
 
     def test_unicode_password(self):
-        self._round_trip("Здравей, 🌻!".encode())
+        self._round_trip("Здравей, Ω!".encode())
 
     def test_large_file_streamed_in_chunks(self):
         self._round_trip(os.urandom(CHUNK_SIZE * 11 + 311))
@@ -134,7 +132,6 @@ class FileCryptographyTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             encrypt_file(self.input, self.enc, self.password)
         self.assertFalse(self.enc.exists())
-
 
 if __name__ == "__main__":
     unittest.main()

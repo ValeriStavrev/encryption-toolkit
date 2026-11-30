@@ -1,4 +1,3 @@
-"""Tests for Level 4 cryptographic utilities."""
 import hashlib
 import string
 import tempfile
@@ -16,7 +15,7 @@ class TextHashTests(unittest.TestCase):
                          "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
 
     def test_empty_and_unicode(self):
-        for text in ("", "Здравей 🌍", "Hello\nWorld", "a "):
+        for text in ("", "Здравей Ω", "Hello\nWorld", "a "):
             self.assertEqual(sha256_text(text), hashlib.sha256(text.encode("utf-8")).hexdigest())
 
     def test_changed_character_changes_hash(self):
@@ -93,7 +92,6 @@ class PasswordTests(unittest.TestCase):
 
     def test_randomness(self):
         self.assertNotEqual(generate_password(24), generate_password(24))
-
 
 if __name__ == "__main__":
     unittest.main()

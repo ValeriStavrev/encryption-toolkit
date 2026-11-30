@@ -1,5 +1,3 @@
-"""Tests for Level 3's educational Caesar brute-force tool."""
-
 import unittest
 
 from cipher import encrypt_text
@@ -37,7 +35,7 @@ class BruteForceTests(unittest.TestCase):
                          sorted([c.score for c in candidates], reverse=True))
 
     def test_punctuation_capitalization_and_unicode_are_preserved(self):
-        original = "Hello, 世界! 42 😀\nNew Line."
+        original = "Hello, 世界! 42 Ω\nNew Line."
         ciphertext = encrypt_text(original, 8)
         result = next(c for c in brute_force_caesar(ciphertext) if c.key == 8)
         self.assertEqual(result.plaintext, original)
@@ -55,7 +53,7 @@ class BruteForceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             brute_force_caesar("  \n ")
         with self.assertRaises(ValueError):
-            brute_force_caesar("1234 !? 😀")
+            brute_force_caesar("1234 !? Ω")
 
     def test_relative_score_is_a_number(self):
         self.assertIsInstance(english_score("HELLO WORLD"), float)
@@ -68,12 +66,9 @@ class BruteForceTests(unittest.TestCase):
         self.assertEqual(ciphertext, saved)
 
     def test_letter_patterns_help_rank_unknown_words(self):
-        # Same letters and identical letter-frequency penalty, neither word
-        # appears in our mini vocabulary: n-grams break the tie.
         self.assertGreater(english_score("THERMAL"), english_score("MRALEHT"))
 
     def test_scores_are_relative_not_percentages(self):
-        # Relative scores may be negative or exceed 100; not probabilities.
         self.assertGreater(english_score("THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG " * 3), 100)
         self.assertLess(english_score("QZXJQZXJQZXJ"), 0)
 
@@ -99,7 +94,6 @@ class BruteForceTests(unittest.TestCase):
         self.assertEqual(len(candidates), 25)
         self.assertEqual(next(c.plaintext for c in candidates if c.key == 9), original)
         self.assertTrue(all(len(c.plaintext) == len(original) for c in candidates))
-
 
 if __name__ == "__main__":
     unittest.main()
